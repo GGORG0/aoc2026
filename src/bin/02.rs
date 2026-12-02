@@ -1,8 +1,4 @@
-use std::{
-    iter::repeat_n,
-    ops::{Add, Sub},
-    str::FromStr,
-};
+use std::{iter::repeat_n, ops::Sub, str::FromStr};
 
 use itertools::Itertools;
 use strum::{EnumString, VariantArray};
@@ -30,14 +26,6 @@ impl Sub for Waypoint {
 
     fn sub(self, rhs: Self) -> Self::Output {
         self as isize - rhs as isize
-    }
-}
-
-impl Add for Waypoint {
-    type Output = isize;
-
-    fn add(self, rhs: Self) -> Self::Output {
-        self as isize + rhs as isize
     }
 }
 

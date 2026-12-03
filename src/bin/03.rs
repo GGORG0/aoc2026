@@ -48,6 +48,19 @@ fn rows_cols(input: Vec<Vec<bool>>) -> (Vec<HashSet<usize>>, Vec<HashSet<usize>>
     (rows, cols)
 }
 
+fn make_trees(input: Vec<Vec<bool>>) -> HashSet<(isize, isize)>{
+    input
+        .iter()
+        .enumerate()
+        .flat_map(|(y, row)| {
+            row.iter()
+                .enumerate()
+                .filter(|(_, tree)| **tree)
+                .map(move |(x, _)| (x as isize, y as isize))
+        })
+        .collect()
+}
+
 pub fn part_one(input: &str) -> Option<u64> {
     let input = parse_input(input);
     let (rows, cols) = rows_cols(input);
@@ -83,7 +96,27 @@ pub fn part_one(input: &str) -> Option<u64> {
 }
 
 pub fn part_two(input: &str) -> Option<u64> {
-    None
+    let input = parse_input(input);
+    let trees = make_trees(input);
+
+    let mut squares = 0;
+
+    for &(x, y) in &trees {
+        for &(other_x, other_y) in &trees {
+            let dx = other_x - x;
+            let dy = other_y - y;
+
+            if dx <= 0 || dy < 0 {
+                continue;
+            }
+
+            if trees.contains(&(x - dy, y + dx)) && trees.contains(&(other_x - dy, other_y + dx)) {
+                squares += 1;
+            }
+        }
+    }
+
+    Some(squares)
 }
 
 #[cfg(test)]
@@ -214,7 +247,7 @@ mod tests {
     #[test]
     fn test_part_two() {
         assert_eq!(
-            part_one(
+            part_two(
                 r#"
                 #...#
                 .....
@@ -225,9 +258,9 @@ mod tests {
             ),
             Some(1)
         );
-        
+
         assert_eq!(
-            part_one(
+            part_two(
                 r#"
                 .#...
                 ....#
@@ -238,9 +271,9 @@ mod tests {
             ),
             Some(1)
         );
-        
+
         assert_eq!(
-            part_one(
+            part_two(
                 r#"
                 ..#..
                 .....
@@ -251,9 +284,9 @@ mod tests {
             ),
             Some(1)
         );
-        
+
         assert_eq!(
-            part_one(
+            part_two(
                 r#"
                 ....#..
                 .......
@@ -266,9 +299,9 @@ mod tests {
             ),
             Some(1)
         );
-        
+
         assert_eq!(
-            part_one(
+            part_two(
                 r#"
                 #..#..#
                 .......
@@ -281,9 +314,9 @@ mod tests {
             ),
             Some(6)
         );
-        
+
         assert_eq!(
-            part_one(
+            part_two(
                 r#"
                 ..#....
                 ....#..
@@ -296,9 +329,9 @@ mod tests {
             ),
             Some(6)
         );
-        
+
         assert_eq!(
-            part_one(
+            part_two(
                 r#"
                 #.###
                 .##.#
@@ -311,7 +344,7 @@ mod tests {
         );
 
         assert_eq!(
-            part_one(
+            part_two(
                 r#"
                 #######
                 #######

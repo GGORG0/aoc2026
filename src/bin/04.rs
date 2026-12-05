@@ -29,7 +29,7 @@ fn parse_input(input: &str) -> impl Iterator<Item = Vec<Option<Color>>> {
     })
 }
 
-fn solve_code(code: Vec<Option<Color>>) -> Option<u64>{
+fn solve_code(code: Vec<Option<Color>>) -> Option<u64> {
     (1..=code.len())
         .filter_map(|instr_len| {
             let mut required = repeat_n(None, instr_len).collect::<Vec<_>>();
@@ -53,15 +53,15 @@ fn solve_code(code: Vec<Option<Color>>) -> Option<u64>{
 }
 
 pub fn part_one(input: &str) -> Option<u64> {
-    Some(
-        parse_input(input)
-            .filter_map(solve_code)
-            .sum(),
-    )
+    Some(parse_input(input).filter_map(solve_code).sum())
 }
 
 pub fn part_two(input: &str) -> Option<u64> {
-    solve_code(parse_input(&input.lines().collect::<String>()).next().unwrap())
+    solve_code(
+        parse_input(&input.lines().collect::<String>())
+            .next()
+            .unwrap(),
+    )
 }
 
 #[cfg(test)]
@@ -70,13 +70,17 @@ mod tests {
 
     #[test]
     fn test_part_one() {
-        let result = part_one(&advent_of_code::template::read_file_part("examples", DAY, 1));
+        let result = part_one(&advent_of_code::template::read_file_part(
+            "examples", DAY, 1,
+        ));
         assert_eq!(result, Some(16));
     }
 
     #[test]
     fn test_part_two() {
-        let result = part_two(&advent_of_code::template::read_file_part("examples", DAY, 2));
+        let result = part_two(&advent_of_code::template::read_file_part(
+            "examples", DAY, 2,
+        ));
         assert_eq!(result, Some(16));
     }
 }

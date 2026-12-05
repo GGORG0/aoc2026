@@ -48,7 +48,7 @@ fn rows_cols(input: Vec<Vec<bool>>) -> (Vec<HashSet<usize>>, Vec<HashSet<usize>>
     (rows, cols)
 }
 
-fn make_trees(input: Vec<Vec<bool>>) -> HashSet<(isize, isize)>{
+fn make_trees(input: Vec<Vec<bool>>) -> HashSet<(isize, isize)> {
     input
         .iter()
         .enumerate()

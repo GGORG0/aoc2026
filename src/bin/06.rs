@@ -64,22 +64,49 @@ const TARGET_LIGHT: u64 = 7;
 #[cfg(not(test))]
 const TARGET_LIGHT: u64 = 2026;
 
+fn grid_coords(graph: &HashMap<u64, Vec<u64>>, nodes: &[u64]) -> Vec<(u64, u64)> {
+    let corners: Vec<u64> = graph
+        .iter()
+        .filter(|(_, ns)| ns.len() == 2)
+        .map(|(&n, _)| n)
+        .collect();
+    let c = corners[0];
+    let dc = bfs(c, graph);
+    let far = corners.iter().copied().max_by_key(|n| dc[n]).unwrap();
+    let mut sides = corners.iter().copied().filter(|&n| n != c && n != far);
+    let (a, b) = (sides.next().unwrap(), sides.next().unwrap());
+    let (da, db) = (bfs(a, graph), bfs(b, graph));
+
+    nodes
+        .iter()
+        .map(|n| ((dc[n] + dc[&a] - da[n]) / 2, (dc[n] + dc[&b] - db[n]) / 2))
+        .collect()
+}
+
 pub fn part_two(input: &str) -> Option<String> {
     let input = parse_input(input);
     let graph = make_graph(input);
 
-    let references = LIGHT_COORDS
-        .iter()
-        .map(|(&node, &(x, y))| (x, y, bfs(node, &graph)[&TARGET_LIGHT]))
-        .collect::<Vec<_>>();
+    let lights_world = LIGHT_COORDS.values().copied().collect::<Vec<_>>();
+    let mut nodes: Vec<u64> = LIGHT_COORDS.keys().copied().collect();
+    nodes.push(TARGET_LIGHT);
 
-    let (x0, y0, r) = *references.first().unwrap();
+    let mut local = grid_coords(&graph, &nodes);
+    let (tx, ty) = local.pop().unwrap();
+    let references = lights_world.into_iter().zip(local).collect::<Vec<_>>();
+
+    let ((x0, y0), (l0x, l0y)) = references[0];
+    let r = tx.abs_diff(l0x) + ty.abs_diff(l0y);
     let mut candidates = (x0.saturating_sub(r)..=x0 + r)
         .flat_map(|x| (y0.saturating_sub(r)..=y0 + r).map(move |y| (x, y)))
         .filter(|&(x, y)| {
-            references
-                .iter()
-                .all(|&(lx, ly, d)| x.abs_diff(lx) + y.abs_diff(ly) == d)
+            [false, true].into_iter().any(|swap| {
+                references.iter().all(|&((wx, wy), (lx, ly))| {
+                    let (ax, ay) = (tx.abs_diff(lx), ty.abs_diff(ly));
+                    let (ax, ay) = if swap { (ay, ax) } else { (ax, ay) };
+                    x.abs_diff(wx) == ax && y.abs_diff(wy) == ay
+                })
+            })
         });
 
     let (x, y) = candidates.next()?;

@@ -1,7 +1,6 @@
 use std::collections::{HashMap, VecDeque};
 
 use itertools::Itertools;
-use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 
 advent_of_code::solution!(6);
 
@@ -30,14 +29,11 @@ fn bfs(start: u64, graph: &HashMap<u64, Vec<u64>>) -> u64 {
     let mut queue = VecDeque::from([(start, 0)]);
     let mut dists = HashMap::new();
     while let Some((node, dist)) = queue.pop_front() {
-        queue.extend(
-            graph
-                .get(&node)
-                .unwrap()
-                .iter()
-                .filter(|x| !dists.contains_key(*x))
-                .map(|x| (*x, dist + 1)),
-        );
+        if dists.contains_key(&node) {
+            continue;
+        }
+
+        queue.extend(graph.get(&node).unwrap().iter().map(|x| (*x, dist + 1)));
         dists.entry(node).insert_entry(dist);
     }
     *dists.values().max().unwrap()
@@ -47,8 +43,8 @@ pub fn part_one(input: &str) -> Option<u64> {
     let input = parse_input(input);
     let graph = make_graph(input);
     graph
-        .par_iter()
-        .map(|(start, _)| (bfs(*start, &graph), start))
+        .keys()
+        .map(|start| (bfs(*start, &graph), start))
         .min()
         .map(|x| *x.1)
 }

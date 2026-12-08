@@ -29,5 +29,6 @@ itertools = "0.15.0"
 pico-args = "0.5.0"
 strum = { version = "0.28.0", features = ["derive"] }
 tinyjson = "2.5.1"
+z3 = "0.25.0"
 
 # Solution dependencies

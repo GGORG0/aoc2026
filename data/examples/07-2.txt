@@ -1,0 +1,3 @@
+A is at 0,0
+B is -1,0 from X
+B is between A and X

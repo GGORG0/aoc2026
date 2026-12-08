@@ -2,6 +2,10 @@ use std::{collections::HashMap, str::FromStr};
 
 use enum_dispatch::enum_dispatch;
 use itertools::Itertools;
+use z3::{
+    SatResult, Solver,
+    ast::{Bool, Int, Real},
+};
 
 advent_of_code::solution!(7);
 
@@ -181,7 +185,43 @@ pub fn part_one(input: &str) -> Option<String> {
 }
 
 pub fn part_two(input: &str) -> Option<String> {
-    None
+    let solver = Solver::new();
+    let location = |name: &str| [0, 1].map(|axis| Real::new_const(format!("{name}_{axis}")));
+
+    let input = parse_input(input);
+    for (point, instr) in input.into_iter() {
+        let point = location(&point);
+        for axis in 0..2 {
+            let value = match &instr {
+                Instruction::At(instr) => Int::from_u64([instr.x, instr.y][axis]).to_real(),
+                Instruction::From(instr) => {
+                    &location(&instr.other)[axis]
+                        + Real::from_rational([instr.dx, instr.dy][axis], 1)
+                }
+                Instruction::Between(instr) => {
+                    (&location(&instr.other_a)[axis] + &location(&instr.other_b)[axis])
+                        / Real::from_rational(2, 1)
+                }
+            };
+            solver.assert(point[axis].eq(&value));
+        }
+    }
+
+    if solver.check() != SatResult::Sat {
+        return None;
+    }
+    let model = solver.get_model()?;
+    let [x, y] = location("X");
+    let x_value = model.eval(&x, true)?;
+    let y_value = model.eval(&y, true)?;
+
+    solver.assert(Bool::or(&[x.eq(&x_value).not(), y.eq(&y_value).not()]));
+    if solver.check() != SatResult::Unsat {
+        return None;
+    }
+    let (x, x_denom) = x_value.as_rational()?;
+    let (y, y_denom) = y_value.as_rational()?;
+    (x_denom == 1 && y_denom == 1).then(|| format!("{x},{y}"))
 }
 
 #[cfg(test)]
@@ -195,8 +235,18 @@ mod tests {
     }
 
     #[test]
-    fn test_part_two() {
-        let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, None);
+    fn test_part_two_example_one() {
+        let result = part_two(&advent_of_code::template::read_file_part(
+            "examples", DAY, 2,
+        ));
+        assert_eq!(result, Some("2,0".to_string()));
+    }
+
+    #[test]
+    fn test_part_two_example_two() {
+        let result = part_two(&advent_of_code::template::read_file_part(
+            "examples", DAY, 3,
+        ));
+        assert_eq!(result, Some("6,0".to_string()));
     }
 }

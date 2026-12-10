@@ -4,6 +4,7 @@ use std::{
 };
 
 use itertools::{Either, Itertools};
+use rayon::iter::{IndexedParallelIterator, IntoParallelRefIterator, ParallelIterator};
 use strum::EnumString;
 
 advent_of_code::solution!(10);
@@ -33,9 +34,7 @@ fn parse_input(input: &str) -> impl Iterator<Item = Vec<Vec<Tile>>> {
     })
 }
 
-fn find_robots_shelters(
-    region: &Vec<Vec<Tile>>,
-) -> (HashSet<(usize, usize)>, HashSet<(usize, usize)>) {
+fn find_robots_shelters(region: &[Vec<Tile>]) -> (Vec<(usize, usize)>, HashSet<(usize, usize)>) {
     region
         .iter()
         .enumerate()
@@ -54,7 +53,7 @@ fn find_robots_shelters(
 fn bfs(
     start: (usize, usize),
     shelters: &mut HashSet<(usize, usize)>,
-    region: &Vec<Vec<Tile>>,
+    region: &[Vec<Tile>],
 ) -> Option<u64> {
     let mut queue = VecDeque::from([(start, 0)]);
     let mut vis = HashSet::new();
@@ -97,8 +96,56 @@ pub fn part_one(input: &str) -> Option<u64> {
     )
 }
 
-pub fn part_two(input: &str) -> Option<u64> {
+fn wall_add(
+    (x, y): (usize, usize),
+    (dx, dy): (isize, isize),
+    region: &[Vec<Tile>],
+) -> (usize, usize) {
+    x.checked_add_signed(dx)
+        .zip(y.checked_add_signed(dy))
+        .filter(|(nx, ny)| {
+            *nx < region.len() && *ny < region[*nx].len() && region[*nx][*ny] != Tile::Crystal
+        })
+        .unwrap_or((x, y))
+}
+
+fn bfs_part_two(region: &[Vec<Tile>]) -> Option<u64> {
+    let (robots, shelters) = find_robots_shelters(region);
+    let mut queue = VecDeque::from([(robots, 0)]);
+    let mut vis = HashSet::new();
+    while let Some((robots, depth)) = queue.pop_front() {
+        if robots.iter().all(|robot| shelters.contains(robot)) {
+            return Some(depth);
+        }
+
+        queue.extend(
+            [(-1, 0), (1, 0), (0, -1), (0, 1)]
+                .into_iter()
+                .map(|delta| {
+                    robots
+                        .iter()
+                        .map(|robot| wall_add(*robot, delta, region))
+                        .collect()
+                })
+                .filter(|new_robots| !vis.contains(new_robots))
+                .map(|new_robots| (new_robots, depth + 1)),
+        );
+        vis.insert(robots);
+    }
     None
+}
+
+pub fn part_two(input: &str) -> Option<u64> {
+    Some(
+        parse_input(input)
+            .collect::<Vec<_>>()
+            .par_iter()
+            .map(|region| bfs_part_two(region).unwrap())
+            .enumerate()
+            .inspect(|(region, res)| eprintln!("Region {region}: {res}"))
+            .map(|(_, res)| res)
+            .product(),
+    )
 }
 
 #[cfg(test)]
@@ -114,6 +161,6 @@ mod tests {
     #[test]
     fn test_part_two() {
         let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, None);
+        assert_eq!(result, Some(11424));
     }
 }
